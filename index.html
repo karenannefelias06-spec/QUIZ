@@ -1,0 +1,815 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Interactive Classroom Slides</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
+
+        .container {
+            width: 100%;
+            max-width: 900px;
+            background: linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%);
+            border-radius: 25px;
+            padding: 50px 40px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+            position: relative;
+        }
+
+        .slide {
+            display: none;
+            animation: fadeIn 0.5s ease-in-out;
+        }
+
+        .slide.active {
+            display: block;
+        }
+
+        @keyframes fadeIn {
+            from {
+                opacity: 0;
+                transform: translateY(20px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .slide-title {
+            text-align: center;
+            color: #333;
+            margin-bottom: 15px;
+            font-size: 14px;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+            font-weight: 600;
+            opacity: 0.7;
+        }
+
+        .slide-number {
+            text-align: center;
+            color: #667eea;
+            font-size: 12px;
+            font-weight: 700;
+            margin-bottom: 20px;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        .main-content {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            border-radius: 20px;
+            padding: 40px;
+            margin-bottom: 40px;
+            color: white;
+            text-align: center;
+            box-shadow: 0 10px 30px rgba(102, 126, 234, 0.4);
+            position: relative;
+            overflow: hidden;
+            min-height: 200px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+
+        .main-content::before {
+            content: '';
+            position: absolute;
+            top: -50%;
+            right: -50%;
+            width: 200%;
+            height: 200%;
+            background: radial-gradient(circle, rgba(255, 255, 255, 0.1) 1px, transparent 1px);
+            background-size: 50px 50px;
+            animation: shimmer 20s linear infinite;
+        }
+
+        @keyframes shimmer {
+            from {
+                transform: translate(0, 0);
+            }
+            to {
+                transform: translate(50px, 50px);
+            }
+        }
+
+        .main-content-wrapper {
+            position: relative;
+            z-index: 2;
+            text-align: center;
+            width: 100%;
+        }
+
+        .main-content-text {
+            font-size: 32px;
+            font-weight: 700;
+            line-height: 1.4;
+        }
+
+        .main-content-image {
+            max-width: 100%;
+            height: auto;
+            max-height: 400px;
+            border-radius: 15px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.2);
+            object-fit: contain;
+        }
+
+        .options-container {
+            display: grid;
+            /* auto-fit creates as many columns as will fit, each between 200px and 260px
+               and `justify-content: center` centers the whole group when fewer columns */
+            grid-template-columns: repeat(auto-fit, minmax(200px, 260px));
+            gap: 20px;
+            margin-bottom: 30px;
+            justify-items: center; /* center grid items horizontally */
+            justify-content: center; /* center the whole grid when fewer columns */
+            align-items: center; /* center content vertically within each grid cell */
+        }
+
+        .option-box {
+            perspective: 1000px;
+            cursor: pointer;
+            height: 220px;
+            width: 100%;
+            max-width: 260px; /* constrain card width so centering looks consistent */
+        }
+
+        .option-inner {
+            position: relative;
+            width: 100%;
+            height: 100%;
+            transition: transform 0.6s cubic-bezier(0.68, -0.55, 0.265, 1.55);
+            transform-style: preserve-3d;
+        }
+
+        .option-box.flipped .option-inner {
+            transform: rotateY(180deg);
+        }
+
+        .option-front,
+        .option-back {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            backface-visibility: hidden;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            border-radius: 15px;
+            font-weight: 600;
+            padding: 20px;
+            text-align: center;
+            box-shadow: 0 8px 25px rgba(0, 0, 0, 0.15);
+            transition: all 0.3s ease;
+            overflow: hidden; /* ensure images that fill the card are clipped */
+        }
+
+        .option-front {
+            background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+            border: 3px solid rgba(255, 255, 255, 0.3);
+        }
+
+        .option-box[data-index="1"] .option-front {
+            background: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%);
+        }
+
+        .option-box[data-index="2"] .option-front {
+            background: linear-gradient(135deg, #43e97b 0%, #38f9d7 100%);
+        }
+
+        .option-front:hover {
+            transform: translateY(-8px);
+            box-shadow: 0 12px 35px rgba(0, 0, 0, 0.2);
+        }
+
+        .option-box-image {
+            width: 70px;
+            height: 70px;
+            object-fit: cover;
+            border-radius: 10px;
+            margin-bottom: 8px;
+        }
+
+        /* When an option image should fill the whole card, use the `full` modifier */
+        .option-box-image.full {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            border-radius: 0; /* rely on parent radius */
+            margin: 0;
+        }
+
+        /* remove front padding when image should fill the whole card */
+        .option-front.full-image {
+            padding: 0;
+        }
+
+        .option-front .hint-text {
+            color: white;
+            font-size: 12px;
+            opacity: 0.8;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        .option-back {
+            background: linear-gradient(135deg, #fa709a 0%, #fee140 100%);
+            transform: rotateY(180deg);
+            color: #333;
+            font-size: 18px;
+        }
+
+        .option-box[data-index="1"] .option-back {
+            background: linear-gradient(135deg, #30cfd0 0%, #330867 100%);
+            color: white;
+        }
+
+        .option-box[data-index="2"] .option-back {
+            background: linear-gradient(135deg, #a8edea 0%, #fed6e3 100%);
+            color: #333;
+        }
+
+        .option-back.correct {
+            background: linear-gradient(135deg, #11998e 0%, #38ef7d 100%);
+            color: white;
+        }
+
+        .option-back.incorrect {
+            background: linear-gradient(135deg, #ff6b6b 0%, #ee5a6f 100%);
+            color: white;
+        }
+
+        .feedback {
+            display: none;
+            animation: pulse 0.5s ease-out;
+            font-weight: 700;
+            font-size: 14px;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        .feedback.show {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            min-height: 24px;
+        }
+
+        @keyframes pulse {
+            0% {
+                transform: scale(0.8);
+                opacity: 0;
+            }
+            100% {
+                transform: scale(1);
+                opacity: 1;
+            }
+        }
+
+        .feedback.correct {
+            color: #11998e;
+        }
+
+        .feedback.incorrect {
+            color: #ee5a6f;
+        }
+
+        .feedback::before {
+            content: '';
+            width: 20px;
+            height: 20px;
+            border-radius: 50%;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-size: 12px;
+            font-weight: 900;
+        }
+
+        .feedback.correct::before {
+            content: '✓';
+            background: #11998e;
+            color: white;
+        }
+
+        .feedback.incorrect::before {
+            content: '✗';
+            background: #ee5a6f;
+            color: white;
+        }
+
+        .controls {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-top: 40px;
+        }
+
+        .progress {
+            color: #666;
+            font-size: 14px;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        .progress-bar {
+            width: 150px;
+            height: 8px;
+            background: rgba(0, 0, 0, 0.1);
+            border-radius: 10px;
+            overflow: hidden;
+            margin: 10px 0;
+        }
+
+        .progress-fill {
+            height: 100%;
+            background: linear-gradient(90deg, #667eea 0%, #764ba2 100%);
+            border-radius: 10px;
+            transition: width 0.5s ease;
+        }
+
+        .nav-button {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            padding: 14px 32px;
+            font-size: 16px;
+            font-weight: 700;
+            border-radius: 50px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            box-shadow: 0 8px 25px rgba(102, 126, 234, 0.4);
+        }
+
+        .nav-button:hover:not(:disabled) {
+            transform: translateY(-3px);
+            box-shadow: 0 12px 35px rgba(102, 126, 234, 0.6);
+        }
+
+        .nav-button:active:not(:disabled) {
+            transform: translateY(-1px);
+        }
+
+        .nav-button:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+
+        .slide-counter {
+            text-align: center;
+            color: #667eea;
+            font-weight: 700;
+            font-size: 14px;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        @media (max-width: 768px) {
+            .container {
+                padding: 30px 20px;
+            }
+
+            .options-container {
+                grid-template-columns: 1fr;
+                gap: 15px;
+            }
+
+            .option-box {
+                height: 150px;
+            }
+
+            .main-content-text {
+                font-size: 24px;
+            }
+
+            .option-back {
+                font-size: 16px;
+            }
+
+            .controls {
+                flex-direction: column;
+                gap: 20px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <!-- Slide 1: Hunger Games -->
+        <div class="slide active">
+            <div class="slide-number">Slide 1 of 6</div>
+            <div class="slide-title">What media is this from?</div>
+            <div class="main-content">
+                <div class="main-content-wrapper">
+                    <div class="main-content-text">I volunteer as tribute</div>
+                </div>
+            </div>
+            <div class="options-container">
+                <div class="option-box" data-index="0" data-correct="true">
+                    <div class="option-inner">
+                        <div class="option-front full-image">
+                            <img class="option-box-image full" src="https://www.pratt.edu/wp-content/uploads/tinymce/plugins/imagemanager/files/HungerGames_Updated_CC.jpg" alt="Option A">
+                        </div>
+                        <div class="option-back">Hunger Games ✅</div>
+                    </div>
+                    <div class="feedback"></div>
+                </div>
+
+                <div class="option-box" data-index="1" data-correct="false">
+                    <div class="option-inner">
+                        <div class="option-front full-image">
+                            <img class="option-box-image full" src="https://media.newyorker.com/photos/598872045839136c88e91dfb/master/w_1600,c_limit/Larson-GoT-Season-7-Episode-4-Recap.jpg" alt="Option B">
+                        </div>
+                        <div class="option-back">Game of Thrones</div>
+                    </div>
+                    <div class="feedback"></div>
+                </div>
+
+                <div class="option-box" data-index="2" data-correct="false">
+                    <div class="option-inner">
+                        <div class="option-front full-image">
+                            <img class="option-box-image full" src="https://cdn.mos.cms.futurecdn.net/GiSfJX6gGhKfmpAL44vvAk-650-80.jpg" alt="Option C">
+                        </div>
+                        <div class="option-back">Superhero Movie</div>
+                    </div>
+                    <div class="feedback"></div>
+                </div>
+
+            </div>
+
+            <div class="controls">
+                <div>
+                    <div class="progress">Progress</div>
+                    <div class="progress-bar">
+                        <div class="progress-fill" style="width: 16.67%"></div>
+                    </div>
+                </div>
+                <div class="slide-counter">1 / 6</div>
+                <button class="nav-button" onclick="nextSlide()">Next</button>
+            </div>
+        </div>
+
+        <!-- Slide 2: Romeo & Juliet -->
+        <div class="slide">
+            <div class="slide-number">Slide 2 of 6</div>
+            <div class="slide-title">What is this a famous topic in?</div>
+            <div class="main-content">
+                <div class="main-content-wrapper">
+                    <div class="main-content-text">Forbidden love</div>
+                </div>
+            </div>
+            <div class="options-container">
+                <div class="option-box" data-index="0" data-correct="true">
+                    <div class="option-inner">
+                        <div class="option-front full-image">
+                            <img class="option-box-image full" src="https://thumbnails.thecrimson.com/photos/2021/12/31/140515_1353613.jpeg.1500x983_q95_crop-smart_upscale.jpg" alt="Option A">
+
+                        </div>
+                        <div class="option-back">Romeo & Juliet<br>📖 Famous Love Story ✅</div>
+                    </div>
+                    <div class="feedback"></div>
+                </div>
+
+                <div class="option-box" data-index="1" data-correct="false">
+                    <div class="option-inner">
+                        <div class="option-front full-image">
+                            <img class="option-box-image full" src="https://snworksceo.imgix.net/ame-egl/84e4038e-0d44-42cb-902c-fb40f9832228.sized-1000x1000.jpg?w=1000" alt="Option B">
+                        </div>
+                        <div class="option-back">Hunger Games</div>
+                    </div>
+                    <div class="feedback"></div>
+                </div>
+
+                <div class="option-box" data-index="2" data-correct="false">
+                    <div class="option-inner">
+                        <div class="option-front full-image">
+                            <img class="option-box-image full" src="https://i0.wp.com/balikbayanmagazine.com/wp-content/uploads/2024/07/MassKara-Festival-1200x834-1.jpg?resize=768%2C534&ssl=1" alt="Option C">
+                        </div>
+                        <div class="option-back">Philippine Festival</div>
+                    </div>
+                    <div class="feedback"></div>
+                </div>
+            </div>
+
+            <div class="controls">
+                <div>
+                    <div class="progress">Progress</div>
+                    <div class="progress-bar">
+                        <div class="progress-fill" style="width: 33.33%"></div>
+                    </div>
+                </div>
+                <div class="slide-counter">2 / 6</div>
+                <button class="nav-button" onclick="nextSlide()">Next</button>
+            </div>
+        </div>
+
+        <!-- Slide 3: Villain Origin Story -->
+        <div class="slide">
+            <div class="slide-number">Slide 3 of 6</div>
+            <div class="slide-title">What does this meme reference?</div>
+            <div class="main-content">
+                <div class="main-content-wrapper">
+                    <div class="main-content-text">This exam is my villain origin story</div>
+                </div>
+            </div>
+            <div class="options-container">
+                <div class="option-box" data-index="0" data-correct="false">
+                    <div class="option-inner">
+                        <div class="option-front full-image">
+                            <img class="option-box-image full" src="https://truowl.com/wp-content/uploads/2024/10/Distracted-Boyfriend.jpg" alt="Option A">
+                        </div>
+                        <div class="option-back">Meme</div>
+                    </div>
+                    <div class="feedback"></div>
+                </div>
+
+                <div class="option-box" data-index="1" data-correct="true">
+                    <div class="option-inner">
+                        <div class="option-front full-image">
+                            <img class="option-box-image full" src="https://www.denofgeek.com/wp-content/uploads/2023/01/1.23.23.MCU-Villain-Redemption-Arcs-Ranked-from-Worst-to-Best.v2.jpg?resize=768%2C432" alt="Option B">
+                        </div>
+                        <div class="option-back">Superhero Movies<br>Villain Arcs ✅</div>
+                    </div>
+                    <div class="feedback"></div>
+                </div>
+
+                <div class="option-box" data-index="2" data-correct="false">
+                    <div class="option-inner">
+                        <div class="option-front full-image">
+                            <img class="option-box-image full" src="https://www.denofgeek.com/wp-content/uploads/2021/05/hunger-games-winners-ranked.jpeg?resize=768%2C432" alt="Option C">
+                        </div>
+                        <div class="option-back">Hunger Games</div>
+                    </div>
+                    <div class="feedback"></div>
+                </div>
+            </div>
+
+            <div class="controls">
+                <div>
+                    <div class="progress">Progress</div>
+                    <div class="progress-bar">
+                        <div class="progress-fill" style="width: 50%"></div>
+                    </div>
+                </div>
+                <div class="slide-counter">3 / 6</div>
+                <button class="nav-button" onclick="nextSlide()">Next</button>
+            </div>
+        </div>
+
+        <!-- Slide 4: Climate Change -->
+        <div class="slide">
+            <div class="slide-number">Slide 4 of 6</div>
+            <div class="slide-title">What type of content best illustrates this?</div>
+            <div class="main-content">
+                <div class="main-content-wrapper">
+                    <div class="main-content-text">Climate Change</div>
+                </div>
+            </div>
+            <div class="options-container">
+                <div class="option-box" data-index="0" data-correct="true">
+                    <div class="option-inner">
+                        <div class="option-front full-image">
+                            <img class="option-box-image full" src="https://www.acs.org/content/acs/en/education/chemmatters/articles/what-is-the-story-with-climate-change/_jcr_content/mainContent/image_copy_copy_copy.img.jpg/1768436255816.jpg" alt="Option A">
+                        </div>
+                        <div class="option-back">Video / Article<br>📺 About Topic ✅</div>
+                    </div>
+                    <div class="feedback"></div>
+                </div>
+
+                <div class="option-box" data-index="1" data-correct="false">
+                    <div class="option-inner">
+                        <div class="option-front full-image">
+                            <img class="option-box-image full" src="https://upload.wikimedia.org/wikipedia/commons/thumb/c/c8/Altja_j%C3%B5gi_Lahemaal.jpg/330px-Altja_j%C3%B5gi_Lahemaal.jpg" alt="Option B">
+                        </div>
+                        <div class="option-back">Nature</div>
+                    </div>
+                    <div class="feedback"></div>
+                </div>
+
+                <div class="option-box" data-index="2" data-correct="false">
+                    <div class="option-inner">
+                        <div class="option-front full-image">
+                            <img class="option-box-image full" src="https://www.snexplores.org/wp-content/uploads/sites/3/2023/09/1440_Nature_healthiness_feat.jpg?resize=1380,776" alt="Option C">
+                        </div>
+                        <div class="option-back">Lake</div>
+                    </div>
+                    <div class="feedback"></div>
+                </div>
+            </div>
+
+            <div class="controls">
+                <div>
+                    <div class="progress">Progress</div>
+                    <div class="progress-bar">
+                        <div class="progress-fill" style="width: 66.67%"></div>
+                    </div>
+                </div>
+                <div class="slide-counter">4 / 6</div>
+                <button class="nav-button" onclick="nextSlide()">Next</button>
+            </div>
+        </div>
+
+        <!-- Slide 5: Sinulog Festival -->
+        <div class="slide">
+            <div class="slide-number">Slide 5 of 6</div>
+            <div class="slide-title">What cultural event is this?</div>
+            <div class="main-content">
+                <div class="main-content-wrapper">
+                    <div class="main-content-text">Sinulog Festival</div>
+                </div>
+            </div>
+            <div class="options-container">
+                <div class="option-box" data-index="0" data-correct="false">
+                    <div class="option-inner">
+                        <div class="option-front full-image">
+                            <img class="option-box-image full" src="https://trancentral.tv/wp-content/uploads/2018/03/get-home-from-festival.jpg" alt="Option A">
+                        </div>
+                        <div class="option-back">Meme</div>
+                    </div>
+                    <div class="feedback"></div>
+                </div>
+
+                <div class="option-box" data-index="1" data-correct="false">
+                    <div class="option-inner">
+                        <div class="option-front full-image">
+                            <img class="option-box-image full" src="https://www.telegraph.co.uk/content/dam/fashion/2016/04/26/96024701_Lena_Headey_as_Cersei_Lannister_Sean_Bean_as_Ned_Stark.jpg?imwidth=1920" alt="Option B">
+                        </div>
+                        <div class="option-back">Game of Thrones</div>
+                    </div>
+                    <div class="feedback"></div>
+                </div>
+
+                <div class="option-box" data-index="2" data-correct="true">
+                    <div class="option-inner">
+                        <div class="option-front full-image">
+                            <img class="option-box-image full" src="https://cdn.prod.website-files.com/686c5cf5daf49068c29a42fc/68a7ba07f426acd097d7fcdb_68a3bc48ba9de611470ffd7a_cebu-sinulog-1.jpeg" alt="Option C">
+                        </div>
+                        <div class="option-back">Philippine Culture<br>Festival Knowledge ✅</div>
+                    </div>
+                    <div class="feedback"></div>
+                </div>
+            </div>
+
+            <div class="controls">
+                <div>
+                    <div class="progress">Progress</div>
+                    <div class="progress-bar">
+                        <div class="progress-fill" style="width: 83.33%"></div>
+                    </div>
+                </div>
+                <div class="slide-counter">5 / 6</div>
+                <button class="nav-button" onclick="nextSlide()">Next</button>
+            </div>
+        </div>
+
+        <!-- Slide 6: Winter is Coming -->
+        <div class="slide">
+            <div class="slide-number">Slide 6 of 6</div>
+            <div class="slide-title">What series is this iconic phrase from?</div>
+            <div class="main-content">
+                <div class="main-content-wrapper">
+                    <div class="main-content-text">Winter is coming</div>
+                </div>
+            </div>
+            <div class="options-container">
+                <div class="option-box" data-index="0" data-correct="false">
+                    <div class="option-inner">
+                        <div class="option-front full-image">
+                            <img class="option-box-image full" src="https://i.guim.co.uk/img/static/sys-images/Observer/Columnist/Columnists/2013/11/21/1385037683972/hunger-games-009.jpg?width=620&dpr=1&s=none&crop=none" alt="Option A">
+                        </div>
+                        <div class="option-back">Hunger Games</div>
+                    </div>
+                    <div class="feedback"></div>
+                </div>
+
+                <div class="option-box" data-index="1" data-correct="false">
+                    <div class="option-inner">
+                        <div class="option-front full-image">
+                            <img class="option-box-image full" src="https://64.media.tumblr.com/cd14e3101f45af824eeb9a5e12dfb155/tumblr_o38315zlNJ1tuwbfjo1_1280.jpg" alt="Option B">
+                        </div>
+                        <div class="option-back">Meme</div>
+                    </div>
+                    <div class="feedback"></div>
+                </div>
+
+                <div class="option-box" data-index="2" data-correct="true">
+                    <div class="option-inner">
+                        <div class="option-front full-image">
+                            <img class="option-box-image full" src="https://static.euronews.com/articles/stories/03/83/91/12/750x422_cmsv2_4f94b1f7-8507-55f5-baf4-479a4545609e-3839112.jpg" alt="Option C">
+                        </div>
+                        <div class="option-back">Game of Thrones ✅</div>
+                    </div>
+                    <div class="feedback"></div>
+                </div>
+            </div>
+
+            <div class="controls">
+                <div>
+                    <div class="progress">Progress</div>
+                    <div class="progress-bar">
+                        <div class="progress-fill" style="width: 100%"></div>
+                    </div>
+                </div>
+                <div class="slide-counter">6 / 6</div>
+                <button class="nav-button" onclick="nextSlide()" id="finalButton">Complete! 🎉</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let currentSlide = 0;
+        const slides = document.querySelectorAll('.slide');
+        const totalSlides = slides.length;
+
+        function showSlide(n) {
+            slides.forEach(slide => slide.classList.remove('active'));
+            slides[n].classList.add('active');
+            
+            // Reset all boxes when changing slides
+            resetAllBoxes();
+            
+            // Update Next button text on last slide
+            const nextBtn = slides[n].querySelector('.nav-button');
+            if (n === totalSlides - 1) {
+                nextBtn.textContent = 'Complete! 🎉';
+                nextBtn.id = 'finalButton';
+            } else {
+                nextBtn.textContent = 'Next';
+            }
+        }
+
+        function nextSlide() {
+            if (currentSlide < totalSlides - 1) {
+                currentSlide++;
+                showSlide(currentSlide);
+            } else {
+                alert('🎊 You completed all slides! Great job!');
+            }
+        }
+
+        function resetAllBoxes() {
+            document.querySelectorAll('.option-box').forEach(box => {
+                box.classList.remove('flipped');
+                const feedback = box.querySelector('.feedback');
+                feedback.classList.remove('show', 'correct', 'incorrect');
+                const optionBack = box.querySelector('.option-back');
+                optionBack.classList.remove('correct', 'incorrect');
+            });
+        }
+
+        document.addEventListener('DOMContentLoaded', function() {
+            // Add click handlers to all option boxes
+            document.querySelectorAll('.option-box').forEach(box => {
+                box.addEventListener('click', function() {
+                    // Don't allow multiple flips
+                    if (this.classList.contains('flipped')) return;
+                    
+                    this.classList.add('flipped');
+                    
+                    const isCorrect = this.getAttribute('data-correct') === 'true';
+                    const feedback = this.querySelector('.feedback');
+                    const optionBack = this.querySelector('.option-back');
+                    
+                    // Add visual feedback
+                    setTimeout(() => {
+                        feedback.classList.add('show');
+                        if (isCorrect) {
+                            feedback.classList.add('correct');
+                            feedback.textContent = 'Correct! Well done!';
+                            optionBack.classList.add('correct');
+                        } else {
+                            feedback.classList.add('incorrect');
+                            feedback.textContent = 'Try again!';
+                            optionBack.classList.add('incorrect');
+                        }
+                    }, 300);
+                });
+            });
+
+            showSlide(0);
+        });
+    </script>
+</body>
+</html>
